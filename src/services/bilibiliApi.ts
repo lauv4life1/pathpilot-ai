@@ -1,5 +1,5 @@
 // 哔哩哔哩API服务
-// 注意：B站API可能存在跨域限制，实际使用时可能需要代理
+// 使用代理解决跨域问题
 
 export interface BilibiliVideo {
   bvid: string;
@@ -48,6 +48,9 @@ export interface BilibiliRankingResult {
   };
 }
 
+// 使用公共代理解决跨域问题
+const CORS_PROXY = 'https://api.allorigins.win/raw?url=';
+
 // 格式化播放量
 export const formatViewCount = (count: number): string => {
   if (count >= 10000) {
@@ -92,10 +95,8 @@ export const searchBilibiliVideos = async (
   pageSize: number = 10
 ): Promise<BilibiliVideo[]> => {
   try {
-    // 注意：实际部署时可能需要代理服务器解决跨域问题
-    const response = await fetch(
-      `https://api.bilibili.com/x/web-interface/search/type?keyword=${encodeURIComponent(keyword)}&search_type=video&page=${page}&pagesize=${pageSize}`
-    );
+    const targetUrl = `https://api.bilibili.com/x/web-interface/search/type?keyword=${encodeURIComponent(keyword)}&search_type=video&page=${page}&pagesize=${pageSize}`;
+    const response = await fetch(`${CORS_PROXY}${encodeURIComponent(targetUrl)}`);
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -120,9 +121,8 @@ export const getBilibiliHotVideos = async (
   pageSize: number = 20
 ): Promise<BilibiliVideo[]> => {
   try {
-    const response = await fetch(
-      `https://api.bilibili.com/x/web-interface/ranking/v2?rid=${rid}&type=all`
-    );
+    const targetUrl = `https://api.bilibili.com/x/web-interface/ranking/v2?rid=${rid}&type=all`;
+    const response = await fetch(`${CORS_PROXY}${encodeURIComponent(targetUrl)}`);
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -144,9 +144,8 @@ export const getBilibiliHotVideos = async (
 // 获取视频详情
 export const getBilibiliVideoDetail = async (bvid: string): Promise<BilibiliVideo | null> => {
   try {
-    const response = await fetch(
-      `https://api.bilibili.com/x/web-interface/view?bvid=${bvid}`
-    );
+    const targetUrl = `https://api.bilibili.com/x/web-interface/view?bvid=${bvid}`;
+    const response = await fetch(`${CORS_PROXY}${encodeURIComponent(targetUrl)}`);
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);

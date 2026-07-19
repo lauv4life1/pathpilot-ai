@@ -42,6 +42,7 @@ const ResourceRecommendations: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [activeTab, setActiveTab] = useState<'recommend' | 'bilibili'>('recommend');
+  const [error, setError] = useState<string | null>(null);
 
   // 资源类型
   const resourceTypes = [
@@ -55,11 +56,16 @@ const ResourceRecommendations: React.FC = () => {
   // 获取热门B站视频
   const fetchHotVideos = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
       const videos = await getBilibiliHotVideos(36, 10); // 36=科技分区
       setHotVideos(videos);
+      if (videos.length === 0) {
+        setError('无法获取热门视频数据，可能是网络问题或API限制');
+      }
     } catch (error) {
       console.error('Failed to fetch hot videos:', error);
+      setError('获取热门视频失败，请检查网络连接');
     } finally {
       setIsLoading(false);
     }
@@ -71,11 +77,16 @@ const ResourceRecommendations: React.FC = () => {
     
     setIsLoading(true);
     setSearchKeyword(keyword);
+    setError(null);
     try {
       const videos = await searchBilibiliVideos(keyword, 1, 12);
       setBilibiliVideos(videos);
+      if (videos.length === 0) {
+        setError('未找到相关视频，尝试其他关键词');
+      }
     } catch (error) {
       console.error('Failed to search videos:', error);
+      setError('搜索失败，请检查网络连接');
     } finally {
       setIsLoading(false);
     }
@@ -311,6 +322,30 @@ const ResourceRecommendations: React.FC = () => {
       {/* B站视频内容 */}
       {activeTab === 'bilibili' && (
         <div className="space-y-6">
+          {/* 错误提示 */}
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+              <div className="flex items-center space-x-2">
+                <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                  <span className="text-red-600">⚠️</span>
+                </div>
+                <div>
+                  <h4 className="font-medium text-red-800">加载失败</h4>
+                  <p className="text-red-600 text-sm">{error}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  setError(null);
+                  fetchHotVideos();
+                }}
+                className="mt-3 px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 text-sm"
+              >
+                重试
+              </button>
+            </div>
+          )}
+
           {/* 热门视频推荐 */}
           <div className="bg-gradient-to-r from-pink-500 to-red-500 rounded-xl p-6 text-white">
             <div className="flex items-center justify-between mb-4">
@@ -338,7 +373,7 @@ const ResourceRecommendations: React.FC = () => {
                 <FiRefreshCw className="animate-spin mr-2" size={20} />
                 <span>加载中...</span>
               </div>
-            ) : (
+            ) : hotVideos.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {hotVideos.slice(0, 6).map((video) => (
                   <a
@@ -374,6 +409,11 @@ const ResourceRecommendations: React.FC = () => {
                     </div>
                   </a>
                 ))}
+              </div>
+            ) : (
+              <div className="text-center py-8 text-pink-100">
+                <p>暂无热门视频数据</p>
+                <p className="text-sm mt-1">可能是网络问题或API限制</p>
               </div>
             )}
           </div>

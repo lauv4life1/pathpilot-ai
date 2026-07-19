@@ -48,8 +48,9 @@ export interface BilibiliRankingResult {
   };
 }
 
-// 使用公共代理解决跨域问题
-const CORS_PROXY = 'https://api.allorigins.win/raw?url=';
+// 开发环境使用Vite代理，生产环境使用公共代理
+const isDev = import.meta.env.DEV;
+const API_BASE = isDev ? '/bilibili-api' : 'https://api.allorigins.win/raw?url=';
 
 // 格式化播放量
 export const formatViewCount = (count: number): string => {
@@ -95,8 +96,10 @@ export const searchBilibiliVideos = async (
   pageSize: number = 10
 ): Promise<BilibiliVideo[]> => {
   try {
-    const targetUrl = `https://api.bilibili.com/x/web-interface/search/type?keyword=${encodeURIComponent(keyword)}&search_type=video&page=${page}&pagesize=${pageSize}`;
-    const response = await fetch(`${CORS_PROXY}${encodeURIComponent(targetUrl)}`);
+    const endpoint = `/x/web-interface/search/type?keyword=${encodeURIComponent(keyword)}&search_type=video&page=${page}&pagesize=${pageSize}`;
+    const url = isDev ? `${API_BASE}${endpoint}` : `${API_BASE}${encodeURIComponent(`https://api.bilibili.com${endpoint}`)}`;
+    
+    const response = await fetch(url);
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -121,8 +124,10 @@ export const getBilibiliHotVideos = async (
   pageSize: number = 20
 ): Promise<BilibiliVideo[]> => {
   try {
-    const targetUrl = `https://api.bilibili.com/x/web-interface/ranking/v2?rid=${rid}&type=all`;
-    const response = await fetch(`${CORS_PROXY}${encodeURIComponent(targetUrl)}`);
+    const endpoint = `/x/web-interface/ranking/v2?rid=${rid}&type=all`;
+    const url = isDev ? `${API_BASE}${endpoint}` : `${API_BASE}${encodeURIComponent(`https://api.bilibili.com${endpoint}`)}`;
+    
+    const response = await fetch(url);
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -144,8 +149,10 @@ export const getBilibiliHotVideos = async (
 // 获取视频详情
 export const getBilibiliVideoDetail = async (bvid: string): Promise<BilibiliVideo | null> => {
   try {
-    const targetUrl = `https://api.bilibili.com/x/web-interface/view?bvid=${bvid}`;
-    const response = await fetch(`${CORS_PROXY}${encodeURIComponent(targetUrl)}`);
+    const endpoint = `/x/web-interface/view?bvid=${bvid}`;
+    const url = isDev ? `${API_BASE}${endpoint}` : `${API_BASE}${encodeURIComponent(`https://api.bilibili.com${endpoint}`)}`;
+    
+    const response = await fetch(url);
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);

@@ -163,27 +163,45 @@ const ResourceRecommendations: React.FC = () => {
         </div>
       </div>
 
-      {/* B站跳转按钮 */}
-      <div className="bg-gradient-to-r from-pink-500 to-red-500 rounded-xl p-6 text-white">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center space-x-3">
-            <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
-              <FiVideo size={24} />
+      {/* B站跳转按钮 - 液态玻璃效果 */}
+      <div className="relative group">
+        {/* 背景渐变模糊层 */}
+        <div className="absolute inset-0 bg-gradient-to-br from-pink-400/30 via-red-400/20 to-purple-400/30 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-500"></div>
+        
+        {/* 主卡片 */}
+        <div className="relative overflow-hidden rounded-2xl border border-white/20 shadow-lg hover:shadow-xl transition-all duration-500">
+          {/* 液态玻璃背景 */}
+          <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-white/5 to-white/10 backdrop-blur-xl"></div>
+          
+          {/* 光泽效果 */}
+          <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-transparent opacity-50"></div>
+          <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/10 to-transparent"></div>
+          
+          {/* 动态折射光斑 */}
+          <div className="absolute -top-20 -left-20 w-60 h-60 bg-pink-400/20 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute -bottom-20 -right-20 w-60 h-60 bg-red-400/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
+          
+          {/* 内容 */}
+          <div className="relative p-5 flex items-center justify-between gap-4">
+            <div className="flex items-center space-x-4">
+              <div className="w-11 h-11 bg-gradient-to-br from-pink-500/80 to-red-500/80 backdrop-blur-sm rounded-xl flex items-center justify-center shadow-lg shadow-pink-500/25">
+                <FiVideo size={20} className="text-white" />
+              </div>
+              <div>
+                <h3 className="font-bold text-gray-900 text-base">哔哩哔哩学习专区</h3>
+                <p className="text-gray-500 text-xs mt-0.5">海量编程教程 · 技术分享 · 项目实战</p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-semibold text-lg">哔哩哔哩学习专区</h3>
-              <p className="text-pink-100 text-sm">海量编程教程、技术分享、项目实战</p>
-            </div>
+            <a
+              href="https://search.bilibili.com/all?keyword=编程教程"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center space-x-2 px-5 py-2.5 bg-gradient-to-r from-pink-500 to-red-500 text-white rounded-xl text-sm font-semibold hover:from-pink-600 hover:to-red-600 transition-all duration-300 shadow-lg shadow-pink-500/25 hover:shadow-pink-500/40 hover:scale-105 active:scale-95"
+            >
+              <span>前往学习</span>
+              <FiExternalLink size={14} />
+            </a>
           </div>
-          <a
-            href="https://search.bilibili.com/all?keyword=编程教程"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center space-x-2 px-6 py-3 bg-white text-pink-600 rounded-lg font-medium hover:bg-pink-50 transition-colors"
-          >
-            <span>前往B站学习</span>
-            <FiExternalLink size={18} />
-          </a>
         </div>
       </div>
 

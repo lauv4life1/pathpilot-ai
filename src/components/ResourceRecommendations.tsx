@@ -355,7 +355,7 @@ const ResourceRecommendations: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-semibold">B站热门学习视频</h3>
-                  <p className="text-pink-100 text-sm">科技分区精选内容</p>
+                  <p className="text-pink-100 text-sm">热门视频精选内容</p>
                 </div>
               </div>
               <button

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import ResourceRecommendations from './components/ResourceRecommendations';
 
 // ==================== 数据 ====================
 
@@ -784,30 +785,7 @@ function Dashboard({ careerId, onReset }: { careerId: string; onReset: () => voi
 
             {/* 学习资源 */}
             <div className="bg-white rounded-2xl border border-gray-100 p-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">推荐资源</h3>
-              <div className="space-y-3">
-                {[
-                  { title: 'MDN Web Docs', type: '文档', icon: '📚', url: 'https://developer.mozilla.org/zh-CN/' },
-                  { title: 'freeCodeCamp', type: '课程', icon: '🎓', url: 'https://www.freecodecamp.org/chinese/' },
-                  { title: 'LeetCode', type: '练习', icon: '💻', url: 'https://leetcode.cn/' },
-                  { title: 'GitHub', type: '代码库', icon: '🐱', url: 'https://github.com/' }
-                ].map((resource, index) => (
-                  <a
-                    key={index}
-                    href={resource.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-blue-50 hover:border-blue-200 border border-transparent transition-all cursor-pointer group"
-                  >
-                    <span className="text-2xl">{resource.icon}</span>
-                    <div className="flex-1">
-                      <div className="font-medium text-gray-900 text-sm group-hover:text-blue-600">{resource.title}</div>
-                      <div className="text-xs text-gray-500">{resource.type}</div>
-                    </div>
-                    <span className="text-gray-400 group-hover:text-blue-500">↗</span>
-                  </a>
-                ))}
-              </div>
+              <ResourceRecommendations />
             </div>
 
             {/* 成就 */}

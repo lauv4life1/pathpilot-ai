@@ -58,7 +58,7 @@ const ResourceRecommendations: React.FC = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const videos = await getBilibiliHotVideos(36, 10); // 36=科技分区
+      const videos = await getBilibiliHotVideos(10); // 获取10个热门视频
       setHotVideos(videos);
       if (videos.length === 0) {
         setError('无法获取热门视频数据，可能是网络问题或API限制');

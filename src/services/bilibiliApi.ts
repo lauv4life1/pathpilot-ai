@@ -1,5 +1,5 @@
 // 哔哩哔哩API服务
-// 使用代理解决跨域问题
+// 使用多种代理方案解决跨域问题
 
 export interface BilibiliVideo {
   bvid: string;
@@ -48,9 +48,24 @@ export interface BilibiliRankingResult {
   };
 }
 
-// 开发环境使用Vite代理，生产环境使用公共代理
+// 开发环境使用Vite代理，生产环境使用多个代理备选
 const isDev = import.meta.env.DEV;
-const API_BASE = isDev ? '/bilibili-api' : 'https://api.allorigins.win/raw?url=';
+
+// 多个CORS代理备选
+const CORS_PROXIES = [
+  'https://corsproxy.io/?',
+  'https://api.allorigins.win/raw?url=',
+  'https://cors-anywhere.herokuapp.com/'
+];
+
+// 当前使用的代理索引
+let currentProxyIndex = 0;
+
+// 获取下一个代理
+const getNextProxy = () => {
+  currentProxyIndex = (currentProxyIndex + 1) % CORS_PROXIES.length;
+  return CORS_PROXIES[currentProxyIndex];
+};
 
 // 格式化播放量
 export const formatViewCount = (count: number): string => {
@@ -89,50 +104,107 @@ export const formatPubDate = (timestamp: number): string => {
   }
 };
 
-// 搜索B站视频
+// 带重试的fetch函数
+const fetchWithRetry = async (url: string, options: RequestInit, retries = 2): Promise<Response> => {
+  try {
+    const response = await fetch(url, options);
+    if (!response.ok && retries > 0) {
+      console.log(`Request failed with status ${response.status}, retrying...`);
+      // 切换到下一个代理
+      if (!isDev) {
+        const nextProxy = getNextProxy();
+        const newUrl = url.replace(/https?:\/\/[^?]+\?/, nextProxy);
+        return fetchWithRetry(newUrl, options, retries - 1);
+      }
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response;
+  } catch (error) {
+    if (retries > 0) {
+      console.log('Request failed, retrying...');
+      // 切换到下一个代理
+      if (!isDev) {
+        const nextProxy = getNextProxy();
+        const newUrl = url.replace(/https?:\/\/[^?]+\?/, nextProxy);
+        return fetchWithRetry(newUrl, options, retries - 1);
+      }
+    }
+    throw error;
+  }
+};
+
+// 搜索B站视频 - 使用热门视频API作为备选
 export const searchBilibiliVideos = async (
   keyword: string,
   page: number = 1,
   pageSize: number = 10
 ): Promise<BilibiliVideo[]> => {
   try {
-    const endpoint = `/x/web-interface/search/type?keyword=${encodeURIComponent(keyword)}&search_type=video&page=${page}&pagesize=${pageSize}`;
-    const url = isDev ? `${API_BASE}${endpoint}` : `${API_BASE}${encodeURIComponent(`https://api.bilibili.com${endpoint}`)}`;
+    // 首先尝试使用搜索API
+    const searchEndpoint = `/x/web-interface/search/type?keyword=${encodeURIComponent(keyword)}&search_type=video&page=${page}&pagesize=${pageSize}`;
+    const searchUrl = isDev ? `/bilibili-api${searchEndpoint}` : `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://api.bilibili.com${searchEndpoint}`)}`;
     
-    const response = await fetch(url, {
+    const searchResponse = await fetchWithRetry(searchUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Referer': 'https://www.bilibili.com'
       }
     });
     
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+    if (searchResponse.ok) {
+      const searchData: BilibiliSearchResult = await searchResponse.json();
+      if (searchData.code === 0 && searchData.data.result) {
+        return searchData.data.result;
+      }
     }
     
-    const data: BilibiliSearchResult = await response.json();
+    // 如果搜索API失败，使用热门视频API
+    console.log('Search API failed, using popular videos API');
+    const popularEndpoint = `/x/web-interface/popular?ps=50&pn=1`;
+    const popularUrl = isDev ? `/bilibili-api${popularEndpoint}` : `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://api.bilibili.com${popularEndpoint}`)}`;
     
-    if (data.code !== 0) {
-      throw new Error(`Bilibili API error: ${data.message}`);
+    const popularResponse = await fetchWithRetry(popularUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Referer': 'https://www.bilibili.com'
+      }
+    });
+    
+    if (!popularResponse.ok) {
+      throw new Error(`HTTP error! status: ${popularResponse.status}`);
     }
     
-    return data.data.result || [];
+    const popularData: BilibiliRankingResult = await popularResponse.json();
+    
+    if (popularData.code !== 0) {
+      throw new Error(`Bilibili API error: ${popularData.message}`);
+    }
+    
+    // 在热门视频中搜索关键词
+    const videos = popularData.data.list || [];
+    const filteredVideos = videos.filter(video => 
+      video.title.toLowerCase().includes(keyword.toLowerCase()) ||
+      video.description.toLowerCase().includes(keyword.toLowerCase()) ||
+      video.tname?.toLowerCase().includes(keyword.toLowerCase())
+    );
+    
+    return filteredVideos.slice(0, pageSize);
   } catch (error) {
     console.error('Error searching Bilibili videos:', error);
     return [];
   }
 };
 
-// 获取热门视频
+// 获取热门视频 - 使用热门视频API
 export const getBilibiliHotVideos = async (
-  rid: number = 0, // 0=全站, 1=动画, 3=音乐, 4=游戏, 5=娱乐, 36=科技
   pageSize: number = 20
 ): Promise<BilibiliVideo[]> => {
   try {
-    const endpoint = `/x/web-interface/ranking/v2?rid=${rid}&type=all`;
-    const url = isDev ? `${API_BASE}${endpoint}` : `${API_BASE}${encodeURIComponent(`https://api.bilibili.com${endpoint}`)}`;
+    // 使用热门视频API，这个API更稳定
+    const endpoint = `/x/web-interface/popular?ps=${pageSize}&pn=1`;
+    const url = isDev ? `/bilibili-api${endpoint}` : `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://api.bilibili.com${endpoint}`)}`;
     
-    const response = await fetch(url, {
+    const response = await fetchWithRetry(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Referer': 'https://www.bilibili.com'
@@ -160,9 +232,9 @@ export const getBilibiliHotVideos = async (
 export const getBilibiliVideoDetail = async (bvid: string): Promise<BilibiliVideo | null> => {
   try {
     const endpoint = `/x/web-interface/view?bvid=${bvid}`;
-    const url = isDev ? `${API_BASE}${endpoint}` : `${API_BASE}${encodeURIComponent(`https://api.bilibili.com${endpoint}`)}`;
+    const url = isDev ? `/bilibili-api${endpoint}` : `${CORS_PROXIES[0]}${encodeURIComponent(`https://api.bilibili.com${endpoint}`)}`;
     
-    const response = await fetch(url, {
+    const response = await fetchWithRetry(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Referer': 'https://www.bilibili.com'
